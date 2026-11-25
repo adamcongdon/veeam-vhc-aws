@@ -1,0 +1,24 @@
+{
+  "last_run": "2026-10-13T12:00:00Z",
+  "findings": {
+    "k-repo-disk-1": {
+      "severity": "warning",
+      "server": "lab-vbr",
+      "monitor": "repo_health",
+      "resource": "repo-disk",
+      "message": "Repository free space low"
+    }
+  },
+  "captured_errors": {
+    "abc": {
+      "severity": "error",
+      "server": "lab-vbr",
+      "monitor": "repo_health",
+      "resource": "repo-cap",
+      "text": "disk full",
+      "count": 2,
+      "suppressed": false
+    }
+  },
+  "suppressions": {}
+}

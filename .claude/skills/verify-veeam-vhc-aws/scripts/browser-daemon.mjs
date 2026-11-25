@@ -117,8 +117,11 @@ async function run(command) {
       });
       return { found: true };
     case "wait-heading":
+      // The Help page renders the guide, which has its own "### Help" and
+      // other page-name headings, so more than one heading can match.
       await page
         .getByRole("heading", { name: command.name, exact: true })
+        .first()
         .waitFor({ timeout: command.timeout ?? 15000 });
       return { found: true };
     case "wait-hidden":

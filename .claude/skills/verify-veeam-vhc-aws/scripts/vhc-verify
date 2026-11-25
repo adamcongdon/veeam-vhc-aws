@@ -349,6 +349,18 @@ cmd_browser() {
   local op=${1:-}
   shift || true
   case "$op" in
+    stop)
+      # Stop only this run's browser daemon and its Chrome. The UI keeps running.
+      # The next browser command starts a fresh daemon with a new page.
+      load_meta
+      local bdir
+      bdir=$(run_dir)
+      if [ -f "$bdir/browser.pid" ]; then
+        stop_pid "$(cat "$bdir/browser.pid")"
+        rm -f "$bdir/browser.pid" "$bdir/browser.port"
+      fi
+      echo "browser stopped"
+      ;;
     goto)
       [ $# -eq 1 ] || die "usage: vhc-verify browser goto /servers"
       browser_command "$(python3 -c 'import json,sys; print(json.dumps({"op":"goto","path":sys.argv[1]}))' "$1")"
@@ -445,7 +457,7 @@ cmd_browser() {
       browser_command "$(python3 -c 'import json,sys; print(json.dumps({"op":"snapshot","path":sys.argv[1]}))' "$path")"
       ;;
     *)
-      die "usage: vhc-verify browser goto|click|fill|select|wait-text|wait-heading|wait-hidden|wait-value|assert-text|assert-absent|screenshot|snapshot"
+      die "usage: vhc-verify browser stop|goto|click|fill|select|wait-text|wait-heading|wait-hidden|wait-value|assert-text|assert-absent|screenshot|snapshot"
       ;;
   esac
 }
@@ -493,6 +505,41 @@ cmd_evidence_dir() {
   printf '%s\n' "$EVIDENCE_DIR"
 }
 
+# Copy a state fixture to this run's state path, so Alerts, Captures, and the
+# dashboard banner have rows without a Veeam server. Pages re-read the file on
+# each load, so reload after seeding.
+cmd_seed_state() {
+  load_meta
+  [ $# -eq 1 ] || die "usage: vhc-verify seed-state alerts|clear|empty|<file.json>"
+  local src=$1
+  case "$src" in
+    *.json) ;;
+    *) src="$SCRIPT_DIR/../fixtures/state-$1.json" ;;
+  esac
+  [ -f "$src" ] || die "no state fixture $src"
+  if [ -z "${STATE_PATH:-}" ]; then
+    STATE_PATH="$DATA_DIR/veeam-vhc-aws-state.json"
+  fi
+  python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$src" || \
+    die "$src is not valid JSON"
+  cp "$src" "$STATE_PATH.tmp"
+  mv "$STATE_PATH.tmp" "$STATE_PATH"
+  echo "seeded $STATE_PATH"
+}
+
+# Copy the run's state file into the evidence directory and print its path.
+cmd_copy_state() {
+  load_meta
+  [ $# -eq 1 ] || die "usage: vhc-verify copy-state captures/state.json"
+  if [ -z "${STATE_PATH:-}" ]; then
+    STATE_PATH="$DATA_DIR/veeam-vhc-aws-state.json"
+  fi
+  [ -f "$STATE_PATH" ] || die "no state file at $STATE_PATH"
+  mkdir -p "$(dirname "$EVIDENCE_DIR/$1")"
+  cp "$STATE_PATH" "$EVIDENCE_DIR/$1"
+  echo "$EVIDENCE_DIR/$1"
+}
+
 cmd_cleanup() {
   local id dir
   id=$(run_id)
@@ -517,7 +564,7 @@ cmd_cleanup() {
 
 usage() {
   cat <<EOF
-Usage: vhc-verify launch|doctor|browser|assert-server|evidence-dir|cleanup
+Usage: vhc-verify launch|doctor|browser|assert-server|seed-state|copy-state|evidence-dir|cleanup
 EOF
   exit 1
 }
@@ -530,6 +577,8 @@ main() {
     doctor) cmd_doctor "$@" ;;
     browser) cmd_browser "$@" ;;
     assert-server) cmd_assert_server "$@" ;;
+    seed-state) cmd_seed_state "$@" ;;
+    copy-state) cmd_copy_state "$@" ;;
     evidence-dir) cmd_evidence_dir "$@" ;;
     cleanup) cmd_cleanup "$@" ;;
     *) usage ;;
