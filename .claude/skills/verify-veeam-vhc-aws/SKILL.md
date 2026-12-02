@@ -65,7 +65,17 @@ The browser talks to the UI with role, accessible name, and the visible label te
 .claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser fill --label Name --value lab-vbr
 ```
 
-`click` uses an exact accessible name. `wait-heading` waits for an exact heading. `wait-text` waits for a substring.
+`click` uses an exact accessible name. `wait-heading` waits for the first heading with that exact name, so the page `h1` on `/help` wins over the guide's own `### Help`. `wait-text` waits for a substring.
+
+Alerts, Captures, and the Dashboard banner read the state file the monitor writes. No Veeam server is reachable here, so seed it through the helper instead of writing the file by hand.
+
+```bash
+.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify seed-state alerts-captures
+.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify seed-state dashboard-clear
+.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify show-state
+```
+
+`seed-state` takes a fixture name from `scripts/fixtures/` or a path to a JSON file. It checks the JSON, replaces the run's state file, and copies the seed to `$EVIDENCE/state/`. `show-state` prints the current state file and copies it to `$EVIDENCE/state/current.json`. Reload the page after seeding.
 
 Do not prove a save with `GET /api/config`. That route exists, and it is not the page the operator uses. There is no suppress API; suppress happens on the page.
 
@@ -133,6 +143,8 @@ Invoke the helper by path. `chmod +x` is already set in git.
 .claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser screenshot --path /tmp/vhc-verify/evidence/<run-id>/servers/page.png
 .claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser snapshot --path /tmp/vhc-verify/evidence/<run-id>/servers/page.aria.txt
 .claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify assert-server --name lab-vbr --url https://lab-vbr.example:9419 --username backupadmin --password-absent verify-secret --verify-ssl true
+.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify seed-state alerts-captures
+.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify show-state
 .claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify cleanup
 ```
 

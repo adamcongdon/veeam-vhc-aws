@@ -119,6 +119,9 @@ async function run(command) {
     case "wait-heading":
       await page
         .getByRole("heading", { name: command.name, exact: true })
+        // /help renders the guide, whose "### Help" repeats the page h1.
+        // The page heading comes first in the DOM, so wait for the first match.
+        .first()
         .waitFor({ timeout: command.timeout ?? 15000 });
       return { found: true };
     case "wait-hidden":

@@ -20,29 +20,13 @@ Preconditions:
 
 - `vhc-verify doctor` prints `doctor=ok`.
 - `captures-empty` needs no `captured_errors`.
-- `captures-suppress` needs a state file at the path printed by launch as `state` (the same path Settings shows). This checkout has no Veeam server, so write the file yourself after launch, then reload `/captures`. Use a short key so the page does not depend on an 8-character slice.
-
-```json
-{
-  "findings": {},
-  "captured_errors": {
-    "abc": {
-      "severity": "error",
-      "server": "lab-vbr",
-      "monitor": "repo_health",
-      "resource": "repo-cap",
-      "text": "disk full",
-      "count": 2,
-      "suppressed": false
-    }
-  },
-  "suppressions": {}
-}
-```
+- `captures-suppress` needs a state file at the path printed by launch as `state` (the same path Settings shows). This checkout has no Veeam server, so seed it after launch with `.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify seed-state alerts-captures`, then reload `/captures`. The fixture (`scripts/fixtures/alerts-captures.json`) has one captured error with the short key `abc`, resource `repo-cap`, text `disk full`, and `suppressed: false`, so the page does not depend on an 8-character slice. It also has one finding for Alerts.
 
 - **Empty page.** The heading is Captured Errors and the page says `No captured errors yet.` Run `.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser goto /captures` and `.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser wait-heading "Captured Errors"` and `.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser assert-text "No captured errors yet."`.
 - **Suppress.** After the state file is in place, reload `/captures`. The key cell shows `abc`. Choose **Suppress repo-cap**. The flash says `Suppressed repo-cap` and the button becomes **Unsuppress repo-cap**. The state file has `abc` under `suppressions`. Run `.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser click --role button --name "Suppress repo-cap"` and `.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser wait-text "Suppressed repo-cap"`.
+- **State side effect.** Run `.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify show-state`. `suppressions` has `abc`, and `captured_errors.abc.suppressed` is `true`.
 - **Filter.** Set **Show** to `unsuppressed`. The page says `No captured errors match the current filter.` Run `.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser select --label Show --value unsuppressed`.
+- **Unsuppress.** Set **Show** back to `all` and choose **Unsuppress repo-cap**. The flash says `Unsuppressed repo-cap`. `show-state` then has no `abc` under `suppressions` and `suppressed: false` on the row. Run `.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser select --label Show --value all`, `.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser click --role button --name "Unsuppress repo-cap"`, and `.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser wait-text "Unsuppressed repo-cap"`.
 - **Proof.** Run `.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser screenshot --path "$EVIDENCE/captures/list.png"` and `.claude/skills/verify-veeam-vhc-aws/scripts/vhc-verify browser snapshot --path "$EVIDENCE/captures/list.aria.txt"`.
 
 ## Gotchas

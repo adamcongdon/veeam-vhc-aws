@@ -1,0 +1,23 @@
+{
+  "findings": {
+    "fnd1": {
+      "severity": "warning",
+      "server": "lab-vbr",
+      "monitor": "repo_health",
+      "resource": "repo-disk",
+      "message": "repo nearly full"
+    }
+  },
+  "captured_errors": {
+    "abc": {
+      "severity": "error",
+      "server": "lab-vbr",
+      "monitor": "repo_health",
+      "resource": "repo-cap",
+      "text": "disk full",
+      "count": 2,
+      "suppressed": false
+    }
+  },
+  "suppressions": {}
+}

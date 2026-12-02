@@ -6,7 +6,7 @@ Settings edits the `global` and `daily_summary` sections. The page also shows th
 
 - `settings-labels` gives every field an accessible name, including the number boxes.
 - `settings-save` writes the log level and log file, then shows them again after a reload.
-- `settings-daily` toggles the daily summary checkbox and writes `daily_summary.enabled`. On Windows, saving also registers or removes the scheduled task `Veeam VHC AWS Daily Summary`. On any other OS the save only writes the flag. The time of day stays on the task.
+- `settings-daily` toggles the daily summary checkbox and writes `daily_summary.enabled`. On Windows, saving also registers or removes the scheduled task `Veeam VHC AWS Daily Summary`. On any other OS the save only writes the flag. A task the page registers runs at 08:00. An existing task keeps its time. The checkbox label is `Enable daily summary email/notification`; drive it with `browser click --role checkbox --name "Enable daily summary email/notification"`.
 
 ## How to get to it (user POV)
 

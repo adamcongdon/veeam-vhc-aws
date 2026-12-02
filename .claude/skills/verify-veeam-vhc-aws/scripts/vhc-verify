@@ -493,6 +493,46 @@ cmd_evidence_dir() {
   printf '%s\n' "$EVIDENCE_DIR"
 }
 
+state_path() {
+  if [ -z "${STATE_PATH:-}" ]; then
+    STATE_PATH="$DATA_DIR/veeam-vhc-aws-state.json"
+  fi
+  printf '%s\n' "$STATE_PATH"
+}
+
+# Write a state file the monitor would normally write. The argument is a
+# fixture name from scripts/fixtures/ (without .json) or a path to a JSON file.
+cmd_seed_state() {
+  load_meta
+  [ $# -eq 1 ] || die "usage: vhc-verify seed-state alerts-captures|dashboard-clear|<file.json>"
+  local src=$1 name target
+  if [ ! -f "$src" ]; then
+    src="$SCRIPT_DIR/fixtures/$1.json"
+  fi
+  [ -f "$src" ] || die "no fixture $1 (looked for $1 and $src)"
+  name=$(basename "$src" .json)
+  target=$(state_path)
+  python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$src" || \
+    die "$src is not valid JSON"
+  cp "$src" "$target.tmp"
+  mv "$target.tmp" "$target"
+  mkdir -p "$EVIDENCE_DIR/state"
+  cp "$src" "$EVIDENCE_DIR/state/seed-$name.json"
+  echo "seeded $target from $src"
+}
+
+# Print the state file the UI reads and writes, and keep a copy as evidence.
+cmd_show_state() {
+  load_meta
+  local target
+  target=$(state_path)
+  [ -f "$target" ] || die "no state file at $target"
+  mkdir -p "$EVIDENCE_DIR/state"
+  cp "$target" "$EVIDENCE_DIR/state/current.json"
+  cat "$target"
+  [ -z "$(tail -c 1 "$target")" ] || echo
+}
+
 cmd_cleanup() {
   local id dir
   id=$(run_id)
@@ -517,7 +557,7 @@ cmd_cleanup() {
 
 usage() {
   cat <<EOF
-Usage: vhc-verify launch|doctor|browser|assert-server|evidence-dir|cleanup
+Usage: vhc-verify launch|doctor|browser|assert-server|seed-state|show-state|evidence-dir|cleanup
 EOF
   exit 1
 }
@@ -530,6 +570,8 @@ main() {
     doctor) cmd_doctor "$@" ;;
     browser) cmd_browser "$@" ;;
     assert-server) cmd_assert_server "$@" ;;
+    seed-state) cmd_seed_state "$@" ;;
+    show-state) cmd_show_state "$@" ;;
     evidence-dir) cmd_evidence_dir "$@" ;;
     cleanup) cmd_cleanup "$@" ;;
     *) usage ;;

@@ -8,6 +8,7 @@ This directory is the maintained source for verifying the web admin UI. Read thi
 - Require `doctor=ok` before the first click.
 - Drive only the run this helper started. A second run needs its own `VHC_VERIFY_RUN_ID`.
 - The checked-out app is the one under test. Do not point `-c` at an operator's real `veeam-vhc-aws.yaml`.
+- Findings, captured errors, and run history come from the state file. Seed it with `vhc-verify seed-state <fixture>` (fixtures live in `scripts/fixtures/`) and read it back with `vhc-verify show-state`.
 
 ## Driving conventions
 
