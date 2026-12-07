@@ -41,13 +41,13 @@ Workflow: `.github/workflows/stale-prs.yml` (Monday 09:00 UTC + `workflow_dispat
 | Setting | Value |
 |---------|--------|
 | PR stale after | 21 days of inactivity |
-| PR close after stale | **disabled** (`-1`) — **label-only mode** |
+| PR close after stale | 14 days after the `stale` label |
 | Label | `stale` |
 | Exempt labels | `keep`, `automerge` |
 | Draft PRs | exempt |
 | Issues | ignored (`days-before-issue-*`: `-1`) |
 
-Closing is intentionally off. To start auto-closing, set `days-before-pr-close` to `14` in the workflow (closes 14 days after the `stale` label).
+Inactive PRs are labeled `stale` after 21 days and closed 14 days later unless activity resumes. Drafts and PRs labeled `keep` or `automerge` are exempt.
 
 ## Required checks on `dev`
 

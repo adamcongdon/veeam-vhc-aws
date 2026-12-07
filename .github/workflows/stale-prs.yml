@@ -10,7 +10,7 @@ permissions: {}
 
 jobs:
   stale:
-    name: Label stale pull requests
+    name: Label and close stale pull requests
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -21,13 +21,16 @@ jobs:
           days-before-issue-stale: -1
           days-before-issue-close: -1
           days-before-pr-stale: 21
-          # set to 14 to close stale PRs 14 days after the stale label
-          days-before-pr-close: -1
+          days-before-pr-close: 14
           stale-pr-label: stale
           exempt-pr-labels: keep,automerge
           exempt-draft-pr: true
           stale-pr-message: >
             This pull request has been inactive for 21 days and is now marked
             stale. Comment or push to keep it active, or add the `keep` or
-            `automerge` label to exempt it. Closing is currently disabled
-            (label-only mode).
+            `automerge` label to exempt it. It will be closed in 14 days if
+            there is still no activity.
+          close-pr-message: >
+            Closing this pull request after 14 days with no activity since it
+            was marked stale. Reopen or open a new PR when you are ready to
+            continue.
