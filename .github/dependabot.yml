@@ -6,9 +6,46 @@ updates:
       interval: weekly
     target-branch: dev
     open-pull-requests-limit: 5
+    groups:
+      # Keep codeql-action/init and analyze on the same PR for every bump type.
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
+      # Bundle other Actions minor/patch bumps; majors stay ungrouped.
+      github-actions-other:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "github/codeql-action*"
+        update-types:
+          - "minor"
+          - "patch"
+
   - package-ecosystem: nuget
     directory: "/"
     schedule:
       interval: weekly
     target-branch: dev
     open-pull-requests-limit: 5
+    groups:
+      nuget-test:
+        patterns:
+          - "Microsoft.NET.Test.Sdk"
+          - "xunit*"
+          - "bunit*"
+          - "coverlet.*"
+        update-types:
+          - "minor"
+          - "patch"
+      # Production NuGet minor/patch bumps; majors stay ungrouped.
+      nuget-prod-minor:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "Microsoft.NET.Test.Sdk"
+          - "xunit*"
+          - "bunit*"
+          - "coverlet.*"
+        update-types:
+          - "minor"
+          - "patch"
