@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.x'
 
@@ -36,7 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.x'
 
@@ -58,7 +58,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.x'
 
@@ -135,6 +135,10 @@ jobs:
             Write-Host "::warning::Unexpected loose files in publish output: $($stray.Name -join ', ')"
           }
 
+      - name: Smoke test admin UI (launch + real pages)
+        shell: pwsh
+        run: ./.github/scripts/smoke-ui.ps1 -Exe dist/win-x64/veeam-vhc-aws.exe -ExampleConfig config/example.yaml
+
       - name: Bundle release zip
         shell: pwsh
         run: |
@@ -142,6 +146,9 @@ jobs:
           Copy-Item dist/win-x64/veeam-vhc-aws.exe release-bundle/
           Copy-Item dist/win-x64/wwwroot release-bundle/ -Recurse   # admin UI static assets (required by `ui`)
           Copy-Item setup.ps1 release-bundle/
+          # setup.ps1 calls scripts\vhc-tasks.ps1 to create the scheduled tasks.
+          New-Item -ItemType Directory -Force -Path release-bundle/scripts | Out-Null
+          Copy-Item scripts/vhc-tasks.ps1 release-bundle/scripts/
           Copy-Item config/example.yaml release-bundle/
           # Single-quoted here-string: fully literal, so the backtick in `ui` is
           # not parsed as a PowerShell `u{ } Unicode escape. No interpolation needed.
@@ -175,8 +182,19 @@ jobs:
           $zip = "veeam-vhc-aws-${{ steps.version.outputs.tag }}-windows.zip"
           Compress-Archive -Path release-bundle/* -DestinationPath $zip
           Write-Host "--- Zip contents ---"
-          [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip).Path).Entries |
-            Select-Object FullName, Length
+          $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip).Path)
+          $entries = $archive.Entries | ForEach-Object { $_.FullName -replace '\\', '/' }
+          $archive.Entries | Select-Object FullName, Length
+          $archive.Dispose()
+          # Every file setup.ps1 loads from $PSScriptRoot must ship in the zip.
+          $required = @('veeam-vhc-aws.exe', 'setup.ps1', 'example.yaml', 'scripts/vhc-tasks.ps1')
+          $required += [regex]::Matches((Get-Content setup.ps1 -Raw), 'Join-Path \$PSScriptRoot "([^"]+)"') |
+            ForEach-Object { $_.Groups[1].Value -replace '\\', '/' }
+          $missing = $required | Sort-Object -Unique | Where-Object { $_ -notin $entries }
+          if ($missing) {
+            Write-Host "::error::Release zip is missing files setup.ps1 needs: $($missing -join ', ')"
+            exit 1
+          }
 
       # --- VirusTotal scan (optional, requires VT_API_KEY secret) ---
       - name: Check VT API key configured
@@ -274,12 +292,17 @@ jobs:
             --title "veeam-vhc-aws $tag" `
             --generate-notes
 
+          # gh prints the body as an array of lines; join them, or "$current" collapses it onto one line.
+          $notes = (gh release view $tag --json body -q .body) -join "`n"
+          # One maintainer: drop GitHub's "by @user in <PR url>" on every line and the New Contributors list.
+          $notes = $notes -replace ' by @[\w-]+(\[bot\])? in https://github\.com/[^/\s]+/[^/\s]+/pull/(\d+)', ' (#$2)'
+          $notes = ($notes -replace '(?s)## New Contributors.*?(?=\*\*Full Changelog|\z)', '').Trim()
+
           $vtUrl = "${{ steps.virustotal.outputs.vt_url }}"
           $vtCount = "${{ steps.virustotal.outputs.malicious }}"
           if ($vtUrl) {
-            $current = gh release view $tag --json body -q .body
-            $notes = "$current`n`n**VirusTotal scan:** $vtUrl ($vtCount malicious detections)`n"
-            $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.txt"
-            $notes | Out-File $notesFile -Encoding utf8
-            gh release edit $tag --notes-file $notesFile
+            $notes += "`n`n**VirusTotal scan:** $vtUrl ($vtCount malicious detections)"
           }
+          $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.txt"
+          "$notes`n" | Out-File $notesFile -Encoding utf8
+          gh release edit $tag --notes-file $notesFile
